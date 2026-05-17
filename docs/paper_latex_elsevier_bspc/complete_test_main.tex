@@ -1,0 +1,21 @@
+\begin{table*}[t]
+\centering
+\caption{Clean-test TCN performance and single-split baseline reference results.}
+\label{tab:complete-test-main}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\hline
+Model & Accuracy & Balanced Acc. & Macro-F1 & Weighted-F1 & Fall Recall \\
+\hline
+v1 masked TCN & 0.7314 $\pm$ 0.0217 & 0.6097 $\pm$ 0.0229 & 0.6090 $\pm$ 0.0170 & 0.7311 $\pm$ 0.0230 & 0.9826 $\pm$ 0.0032 \\
+v1 no-mask & 0.7274 $\pm$ 0.0097 & 0.6022 $\pm$ 0.0139 & 0.5984 $\pm$ 0.0166 & 0.7267 $\pm$ 0.0066 & 0.9703 $\pm$ 0.0118 \\
+v1 no-reconstruction & 0.7465 $\pm$ 0.0133 & 0.6339 $\pm$ 0.0120 & 0.6291 $\pm$ 0.0129 & 0.7481 $\pm$ 0.0144 & 0.9792 $\pm$ 0.0107 \\
+v2 confidence full & 0.7262 $\pm$ 0.0244 & 0.6014 $\pm$ 0.0218 & 0.5954 $\pm$ 0.0145 & 0.7232 $\pm$ 0.0260 & 0.9782 $\pm$ 0.0081 \\
+v2 no-summary & 0.7223 $\pm$ 0.0203 & 0.6024 $\pm$ 0.0156 & 0.5988 $\pm$ 0.0104 & 0.7218 $\pm$ 0.0219 & 0.9843 $\pm$ 0.0099 \\
+v2 no-confidence-loss & 0.7349 $\pm$ 0.0270 & 0.6159 $\pm$ 0.0310 & 0.6095 $\pm$ 0.0317 & 0.7321 $\pm$ 0.0299 & 0.9814 $\pm$ 0.0119 \\
+logreg & 0.2334 & 0.1851 & 0.1819 & 0.2154 & 0.6355 \\
+RF + linear & 0.6057 & 0.5004 & 0.5041 & 0.5879 & 0.9579 \\
+\hline
+\end{tabular}%
+}
+\end{table*}

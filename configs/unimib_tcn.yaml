@@ -1,0 +1,35 @@
+seed: 42
+num_classes: 17
+sequence_length: 151
+channels: 3
+
+split:
+  strategy: subject_group
+  test_size: 0.2
+  val_size: 0.15
+
+missingness:
+  kind: mixed
+  rate: 0.3
+  block_min: 8
+  block_max: 35
+
+model:
+  name: masked_tcn
+  hidden_channels: 64
+  levels: 4
+  kernel_size: 5
+  dropout: 0.15
+  use_mask: true
+  reconstruction_weight: 0.2
+
+train:
+  epochs: 50
+  batch_size: 128
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  patience: 10
+
+evaluation:
+  missing_rates: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6]
+  missing_kinds: [point, block, channel, mixed]

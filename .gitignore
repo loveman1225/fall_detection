@@ -1,0 +1,69 @@
+# Python cache and build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+
+# Local environments and secrets
+.venv/
+venv/
+env/
+.env
+.env.*
+
+# Notebook scratch state
+.ipynb_checkpoints/
+
+# Local Codex/editor/OS state
+.codex/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Raw data, local references, and generated experiment outputs
+data/raw/
+runs/
+/*.mat
+/*.docx
+/*.pdf
+/*.xlsx
+/adl_UniMiB*.txt
+/fall_UniMiB*.txt
+
+# Model and analysis artifacts
+*.pt
+*.pth
+*.ckpt
+*.pkl
+*.joblib
+*.npy
+*.npz
+
+# Generated LaTeX auxiliary files
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+
+# Archives generated for submission or backup
+*.zip
+*.tar
+*.tar.gz
+*.7z

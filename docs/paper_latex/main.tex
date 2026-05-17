@@ -1,0 +1,166 @@
+\documentclass[11pt]{article}
+
+\usepackage{graphicx}
+\emergencystretch=3em
+
+\title{Mask-Aware Temporal Convolution for Multi-Class Fall Recognition under Missing IMU Signals}
+\author{Manuscript Draft}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Wearable inertial sensors are widely used for fall recognition because they are deployable, privacy-preserving, and suitable for continuous monitoring. In real-world use, however, IMU streams can contain random point missingness, contiguous temporal gaps, channel failures, and mixed missing patterns. Evaluation on complete signals may therefore overestimate the robustness of fall-recognition models. This paper studies missing-aware multi-class fall recognition on UniMiB-SHAR. We evaluate point, block, channel, and mixed missingness and compare mask-aware temporal convolutional classifiers with reconstruction-based and confidence-guided variants. The selected model is a Mask-aware TCN Classifier without the reconstruction auxiliary loss. It obtains a clean-test macro-F1 of $0.6291 \pm 0.0129$, exceeding the original masked TCN, the no-mask ablation, and the confidence-guided model. Under severe missingness, it reaches $0.4402 \pm 0.0431$ macro-F1 for block 0.6 and $0.5701 \pm 0.0330$ macro-F1 for mixed 0.6. Classical imputation-plus-classifier baselines are substantially weaker in the reported comparisons. Per-class analysis shows that the model improves overall multi-class robustness but still has trade-offs for difficult fall subclasses such as \texttt{falling\_syncope}, \texttt{falling\_left}, and \texttt{falling\_obstacle}. These results suggest that explicit mask-aware temporal classification is useful for missing IMU signals, while reconstruction auxiliary learning may conflict with the discriminative objective in this task.
+\end{abstract}
+
+\section{Introduction}
+
+Wearable IMU-based fall recognition is attractive for practical monitoring because it does not require cameras and can operate continuously in daily environments~\cite{delahoz2014survey}. A deployment-ready system, however, must handle incomplete sensor streams. Samples may be missing at isolated time points, whole temporal blocks may be corrupted, and individual sensor channels may fail. These missingness patterns are especially problematic for multi-class fall recognition, where the model must distinguish not only activities of daily living from falls, but also fine-grained fall types such as forward falls, obstacle-related falls, syncope-like falls, and lateral falls.
+
+This study focuses on UniMiB-SHAR~\cite{micucci2017unimib} and asks whether explicit observation masks improve temporal classification under missing IMU signals. The central hypothesis is that a classifier should receive not only the standardized acceleration sequence but also a binary mask indicating which values are observed. The experimental evidence supports a Mask-aware TCN Classifier as the main model. Importantly, the strongest configuration removes the reconstruction auxiliary objective, suggesting that reconstructing missing signals is not necessarily aligned with discriminative multi-class fall recognition.
+
+\section{Related Work}
+
+\subsection{Wearable Fall Recognition}
+
+Wearable fall recognition has been studied with threshold rules, classical machine learning, convolutional models, recurrent models, and hybrid temporal architectures~\cite{mubashir2013survey,delahoz2014survey}. Wearable accelerometers and smartphones are attractive because they avoid camera privacy concerns and can operate outside instrumented rooms, but they also expose models to noise, device placement variation, and sensor dropout. UniMiB-SHAR was introduced to support activity recognition and fall detection from smartphone acceleration data, including both activities of daily living and multiple fall types under subject-dependent and subject-independent protocols~\cite{micucci2017unimib}. This makes it useful for studying multi-class fall recognition rather than only binary fall detection.
+
+Classical pipelines often rely on handcrafted features or imputation followed by shallow classifiers. These methods provide useful baselines, but they may underuse the local temporal morphology and cross-channel dynamics of raw IMU windows. Temporal convolutional networks provide a strong sequence-modeling baseline because dilated convolutions can capture long temporal context without recurrent state updates~\cite{bai2018empirical}. In this paper, the TCN is used as a compact discriminative backbone, while the main methodological question is whether the network should receive an explicit observation mask when IMU values are missing.
+
+\subsection{Missing Time Series and Observation Masks}
+
+Missing time-series learning is commonly approached through deletion, statistical imputation, learned imputation, explicit missingness indicators, or joint imputation and prediction objectives. In classification trees, Ding and Simonoff show that the relationship between missingness and the response can determine which missing-data strategy is appropriate~\cite{ding2010investigation}. Deep missing-time-series models such as GRU-D explicitly use masks and time intervals, motivated by the observation that missing patterns can be informative for prediction~\cite{che2018recurrent}. BRITS further treats imputed values as variables in a bidirectional recurrent graph and jointly supports imputation with downstream prediction~\cite{cao2018brits}.
+
+These works suggest that the observation pattern should not always be treated as a nuisance to be hidden by preprocessing. In sensor-based fall recognition, missingness can arise from channel failure, packet loss, signal corruption, or windows with unusable samples. A binary mask gives the classifier direct access to which time-channel entries are observed, allowing it to distinguish a true zero-like acceleration value from an absent measurement. The no-mask ablation in this study tests precisely this point in the UniMiB-SHAR setting.
+
+\subsection{Reconstruction Objectives and Auxiliary-Task Conflict}
+
+Reconstruction and imputation objectives are natural tools for missing signals, and they can improve representation learning when signal recovery and downstream prediction are aligned~\cite{cao2018brits}. However, auxiliary objectives introduce a multi-task optimization problem: the model must allocate capacity and gradient updates across the primary classification task and the auxiliary recovery task. Loss-weighting methods have been proposed because different tasks can have different scales and uncertainties~\cite{kendall2018multitask}. More recent multi-task studies emphasize that gradient conflict can impair some tasks and cause negative transfer~\cite{yue2023conflict}.
+
+This distinction is important for fine-grained fall recognition. A reconstruction loss rewards recovery of the input waveform, while macro-F1 rewards separation among 17 activity and fall classes, including subtle fall subclasses. The most reconstructable motion components are not necessarily the most discriminative components under severe missingness. Therefore, this work treats reconstruction as an empirical ablation rather than assuming it is beneficial. The confidence-guided variant is similarly positioned as an explored but non-primary direction. In the present experiments, its full version does not outperform the simpler no-reconstruction mask-aware TCN, so it is treated as an ablation and future-work direction rather than the main contribution.
+
+\section{Method}
+
+\subsection{Task and Input}
+
+Each sample is a fixed-length IMU window with three acceleration channels. Let $X \in R^{T \times C}$ denote the standardized signal and $M \in \{0,1\}^{T \times C}$ denote the observation mask, where $M_{t,c}=1$ indicates an observed value and $M_{t,c}=0$ indicates a missing value. The classifier predicts one of 17 UniMiB-SHAR activity and fall classes.
+
+\subsection{Mask-Aware TCN Classifier}
+
+The main model jointly consumes the signal and the observation mask, then applies temporal convolutional layers to extract discriminative sequence features. The selected configuration is the no-reconstruction TCN configuration. Unlike the original masked TCN configuration, this model removes the reconstruction auxiliary loss and optimizes only the classification objective.
+
+The method comparison includes the original masked TCN with reconstruction, a no-mask ablation, the no-reconstruction variant, the confidence-guided full model, and two confidence-guided ablations. Classical baselines use imputation followed by logistic regression or random forest classification.
+
+\section{Experimental Setup}
+
+\subsection{Dataset and Splits}
+
+The experiments use the local UniMiB-SHAR two-file format for ADL and fall windows. The loaded dataset contains 11,771 windows of shape $151 \times 3$, 17 classes, and 30 subjects. We use subject-group splits and report the mean and standard deviation over seeds 35, 42, and 118.
+
+\subsection{Missingness and Metrics}
+
+We evaluate point, block, channel, and mixed missingness. Missing rates range from 0.1 to 0.6. The main metric is macro-F1 because it reflects performance across all 17 classes and is sensitive to minority fall subclasses. We also report accuracy, balanced accuracy, weighted-F1, fall recall, and fall precision.
+
+\section{Results}
+
+Table~\ref{tab:complete-test-main} reports clean-test results for the TCN variants and includes single-split baseline reference rows. The Mask-aware TCN Classifier without reconstruction achieves the highest clean-test macro-F1 among the TCN variants, $0.6291 \pm 0.0129$, compared with $0.6090 \pm 0.0170$ for the original masked TCN and $0.5954 \pm 0.0145$ for the confidence-guided full model. The no-mask ablation is weaker, supporting the value of explicit observation masks.
+
+\input{../../runs/paper_tables/latex/complete_test_main.tex}
+
+Table~\ref{tab:high-missing-robustness} and Figure~\ref{fig:missingness-curve} summarize severe missingness results. The no-reconstruction model obtains the highest macro-F1 in both block 0.6 and mixed 0.6 settings. Its block 0.6 fall recall is lower than that of the original masked TCN, so the result should be interpreted as an improvement in macro-F1 and overall multi-class robustness rather than a uniform gain on every metric.
+
+\input{../../runs/paper_tables/latex/high_missing_robustness.tex}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{../../runs/paper_figures/macro_f1_missingness_curve.pdf}
+\caption{Macro-F1 under block and mixed missingness for v1 masked TCN, v1 no-reconstruction, and v2 confidence full. Shaded bands indicate one standard deviation over three seeds.}
+\label{fig:missingness-curve}
+\end{figure*}
+
+Table~\ref{tab:baseline-comparison} compares the main model with classical imputation-plus-classifier baselines. Logistic regression is substantially weaker in the evaluated settings. Random forest with linear imputation is stronger than logistic regression, but it remains below the mask-aware TCN results, especially under mixed high missingness. Because the baseline rows report their best missingness settings rather than clean-test three-seed estimates, they are used as reference baselines rather than strict one-to-one clean-test comparisons.
+
+\input{../../runs/paper_tables/latex/baseline_comparison.tex}
+
+Table~\ref{tab:class-tradeoff} and Figure~\ref{fig:class-tradeoff} show key per-class behavior under mixed missingness. Activity classes such as \texttt{walking}, \texttt{running}, \texttt{jumping}, and \texttt{going\_down} remain relatively stable at mixed 0.6. In contrast, \texttt{falling\_syncope}, \texttt{falling\_left}, and \texttt{falling\_obstacle} remain difficult. This supports a careful conclusion: the model improves overall robustness, but it does not improve every fine-grained fall class.
+
+\input{../../runs/paper_tables/latex/class_tradeoff.tex}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{../../runs/paper_figures/class_tradeoff_bar.pdf}
+\caption{Selected per-class F1 scores for the no-reconstruction model under mixed 0.6 missingness. Highlighted bars mark fall subclasses that require explicit trade-off discussion.}
+\label{fig:class-tradeoff}
+\end{figure*}
+
+\section{Discussion}
+
+The experiments suggest that reconstruction auxiliary learning is not automatically beneficial for missing-signal fall recognition. Reconstruction encourages the model to recover input morphology, whereas classification requires features that separate fine-grained classes. Under severe missingness and subtle class differences, these objectives can compete for model capacity. The no-reconstruction result should not be read as a universal rejection of reconstruction, but as evidence that the discriminative objective is more reliable in the current UniMiB-SHAR setting.
+
+The confidence-guided model remains an interesting direction. However, the evaluated full version does not outperform the simpler no-reconstruction TCN. The no-summary and no-confidence-loss ablations indicate that the present confidence summary contributes little and the confidence loss may make optimization harder. Therefore, confidence-guided modeling is better treated as future work unless it is redesigned and shown to exceed the no-reconstruction baseline.
+
+This study has limitations. First, all conclusions are based on UniMiB-SHAR; external validation on another public IMU fall dataset would strengthen generalization claims. Second, the baseline set covers classical imputation and shallow classification but not all modern missing time-series models. Third, several fall subclasses still have low recall under severe missingness, which motivates future work on class-balanced objectives or subclass-aware representation learning.
+
+\section{Conclusion}
+
+This paper studies missing-aware multi-class fall recognition on UniMiB-SHAR. The evidence supports a Mask-aware TCN Classifier without reconstruction loss as the main model. Explicit observation masks improve robustness compared with a no-mask ablation, and removing reconstruction improves clean-test and severe-missingness macro-F1. At the same time, per-class results show nontrivial trade-offs for difficult fall subclasses. The conclusion is therefore deliberately bounded: the model improves overall multi-class robustness under missing IMU signals, but it does not uniformly improve every class or every metric.
+
+\begin{thebibliography}{9}
+
+\bibitem{bai2018empirical}
+Shaojie Bai, J.~Zico Kolter, and Vladlen Koltun.
+\newblock An empirical evaluation of generic convolutional and recurrent networks for sequence modeling.
+\newblock arXiv preprint arXiv:1803.01271, 2018.
+\newblock doi:10.48550/arXiv.1803.01271.
+
+\bibitem{cao2018brits}
+Wei Cao, Dong Wang, Jian Li, Hao Zhou, Lei Li, and Yitan Li.
+\newblock {BRITS}: Bidirectional recurrent imputation for time series.
+\newblock In Advances in Neural Information Processing Systems, volume 31, pages 6776--6786, 2018.
+
+\bibitem{che2018recurrent}
+Zhengping Che, Sanjay Purushotham, Kyunghyun Cho, David Sontag, and Yan Liu.
+\newblock Recurrent neural networks for multivariate time series with missing values.
+\newblock Scientific Reports, 8(1):6085, 2018.
+\newblock doi:10.1038/s41598-018-24271-9.
+
+\bibitem{delahoz2014survey}
+Yueng Santiago Delahoz and Miguel Angel Labrador.
+\newblock Survey on fall detection and fall prevention using wearable and external sensors.
+\newblock Sensors, 14(10):19806--19842, 2014.
+\newblock doi:10.3390/s141019806.
+
+\bibitem{ding2010investigation}
+Yufeng Ding and Jeffrey~S. Simonoff.
+\newblock An investigation of missing data methods for classification trees applied to binary response data.
+\newblock Journal of Machine Learning Research, 11(6):131--170, 2010.
+
+\bibitem{kendall2018multitask}
+Alex Kendall, Yarin Gal, and Roberto Cipolla.
+\newblock Multi-task learning using uncertainty to weigh losses for scene geometry and semantics.
+\newblock In Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition, pages 7482--7491, 2018.
+\newblock doi:10.1109/CVPR.2018.00781.
+
+\bibitem{micucci2017unimib}
+Daniela Micucci, Marco Mobilio, and Paolo Napoletano.
+\newblock {UniMiB SHAR}: A dataset for human activity recognition using acceleration data from smartphones.
+\newblock Applied Sciences, 7(10):1101, 2017.
+\newblock doi:10.3390/app7101101.
+
+\bibitem{mubashir2013survey}
+Muhammad Mubashir, Ling Shao, and Luke Seed.
+\newblock A survey on fall detection: Principles and approaches.
+\newblock Neurocomputing, 100:144--152, 2013.
+\newblock doi:10.1016/j.neucom.2011.09.037.
+
+\bibitem{yue2023conflict}
+Zhixiong Yue, Yu Zhang, and Jie Liang.
+\newblock Learning conflict-noticed architecture for multi-task learning.
+\newblock In Proceedings of the AAAI Conference on Artificial Intelligence, volume 37, pages 11078--11086, 2023.
+\newblock doi:10.1609/aaai.v37i9.26312.
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,16 @@
+\begin{table*}[t]
+\centering
+\caption{Classical imputation-plus-classifier baselines and the TCN reference row.}
+\label{tab:baseline-comparison}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccc}
+\hline
+Method & Best Setting & Best Macro-F1 & Block 0.6 Macro-F1 & Mixed 0.6 Macro-F1 \\
+\hline
+logreg & point 0.6 linear & 0.1819 & 0.1525 & 0.1540 \\
+RF + linear & point 0.2 linear & 0.5041 & 0.3050 & 0.3903 \\
+Mask-aware TCN no-reconstruction & clean test, 3 seeds & 0.6291 $\pm$ 0.0129 & 0.4402 $\pm$ 0.0431 & 0.5701 $\pm$ 0.0330 \\
+\hline
+\end{tabular}%
+}
+\end{table*}

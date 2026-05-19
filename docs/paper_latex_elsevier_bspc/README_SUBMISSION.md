@@ -10,7 +10,9 @@ The generic `article` manuscript in `docs/paper_latex/` is retained as the maste
 - `references.bib`: BibTeX references.
 - `elsarticle.cls`: Elsevier article class.
 - `elsarticle-num.bst`: Elsevier numbered bibliography style.
-- `complete_test_main.tex`, `high_missing_robustness.tex`, `baseline_comparison.tex`, `class_tradeoff.tex`: LaTeX table fragments.
+- `complete_test_main.tex`, `high_missing_robustness.tex`, `baseline_comparison.tex`, `class_tradeoff.tex`: Legacy-protocol LaTeX table fragments.
+- `calibrated_tcn_clean_test.tex`, `calibrated_high_missing_robustness.tex`, `calibrated_baseline_comparison.tex`: Calibrated-protocol sensitivity-analysis table fragments.
+- `calibrated_class_tradeoff.tex`: Compact calibrated class-level sensitivity check; this table should not replace the main aggregate robustness tables.
 - `macro_f1_missingness_curve.pdf`, `class_tradeoff_bar.pdf`: Figure files.
 
 ## Intentional placeholders
@@ -37,4 +39,17 @@ The latest verified output PDF is:
 
 ```text
 runs/paper_build_elsevier_bspc/main.pdf
+```
+
+The latest calibrated submission preview and source package are:
+
+```text
+runs/paper_submission_elsevier_bspc_calibrated/bspc_submission_preview_calibrated.pdf
+runs/paper_submission_elsevier_bspc_calibrated/bspc_source_package_calibrated.zip
+```
+
+The archive check directory is:
+
+```text
+runs/submission_archive_check_2026-05-19/
 ```

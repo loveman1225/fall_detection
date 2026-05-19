@@ -340,3 +340,172 @@ no-reconstruction 在所有细类上全面提升。
   通过，并生成 smoke 聚合 CSV/JSON。
 - 当前环境没有安装 `pytest`，因此未声明 pytest 通过；已手动调用新增测试函数完成
   smoke 验证。
+
+## 2026-05-19：calibrated 缺失协议真实重跑结果
+
+### TCN 最小正式矩阵
+
+已完成 no-reconstruction、v1 masked TCN、no-mask 三个 calibrated 配置的 seeds
+`35/42/118` 真实训练、完整缺失评估和三种子聚合。旧 legacy `runs/` 结果未覆盖。
+
+聚合结果位置：
+
+- `runs/unimib_real_tcn_no_reconstruction_calibrated_3seed_summary/missingness_mean_std.csv`
+- `runs/unimib_real_tcn_calibrated_3seed_summary/missingness_mean_std.csv`
+- `runs/unimib_real_tcn_no_mask_calibrated_3seed_summary/missingness_mean_std.csv`
+
+关键三种子结果：
+
+| model | clean macro-F1 | mixed 0.6 macro-F1 | block 0.6 macro-F1 | point 0.6 macro-F1 |
+| --- | ---: | ---: | ---: | ---: |
+| no-reconstruction calibrated | 0.5970 ± 0.0217 | 0.4898 ± 0.0301 | 0.4198 ± 0.0295 | 0.4895 ± 0.0352 |
+| v1 masked TCN calibrated | 0.5946 ± 0.0394 | 0.4720 ± 0.0322 | 0.4246 ± 0.0355 | 0.4641 ± 0.0481 |
+| no-mask calibrated | 0.6014 ± 0.0065 | 0.4468 ± 0.0190 | 0.3853 ± 0.0252 | 0.3606 ± 0.0308 |
+
+### calibrated baseline
+
+已完成 calibrated baseline single split reference：
+
+- `runs/unimib_real_baseline_logreg_calibrated_full/baseline_metrics.csv`
+- `runs/unimib_real_baseline_rf_calibrated_full/baseline_metrics.csv`
+
+关键结果：
+
+| baseline | best macro-F1 | mixed 0.6 macro-F1 | block 0.6 macro-F1 | point 0.6 macro-F1 |
+| --- | ---: | ---: | ---: | ---: |
+| logreg calibrated | 0.1897 | 0.1633 | 0.1654 | 0.1897 |
+| RF + linear calibrated | 0.5081 | 0.3888 | 0.3286 | 0.4928 |
+
+### 当前判断
+
+1. calibrated 协议下，no-reconstruction 在 `mixed 0.6` 上仍高于 v1 masked TCN 和 no-mask；
+   no-mask 的 clean macro-F1 略高，但高缺失鲁棒性明显弱于 mask-aware TCN。
+2. `RF + linear` 是 calibrated baseline 中较强组合，但 `mixed 0.6` 和 `block 0.6`
+   仍低于 calibrated TCN 三种子结果；`logreg` 仍明显较弱。
+3. baseline 是 single split reference，不能与 TCN 三种子结果写成严格同级统计比较。
+4. 下一步应先决定 calibrated 结果如何进入论文证据链，再修改论文表格脚本和 BSPC 正式稿。
+
+### 表格整合决策
+
+已在 `src/unimib_missing_fall/paper_tables.py` 中新增 calibrated 专用表输出，并保留原 legacy 四张论文表不变。新增表格位于：
+
+- `runs/paper_tables/calibrated_tcn_clean_test.csv`
+- `runs/paper_tables/calibrated_high_missing_robustness.csv`
+- `runs/paper_tables/calibrated_baseline_comparison.csv`
+- `runs/paper_tables/latex/calibrated_tcn_clean_test.tex`
+- `runs/paper_tables/latex/calibrated_high_missing_robustness.tex`
+- `runs/paper_tables/latex/calibrated_baseline_comparison.tex`
+
+当前决策：legacy 表保留为原始可复现实验结果；calibrated 表作为缺失协议审查后的敏感性分析或修订版主表候选。若后续采用 calibrated 表进入 BSPC 正式稿，需要同步更新 Results、Discussion、Limitations 和投稿源码包。
+
+### 验证
+
+- 三个 calibrated TCN summary 目录均包含 `missingness_mean_std.csv` 和
+  `missingness_mean_std.json`。
+- 两个 calibrated baseline 目录均包含 `baseline_metrics.csv` 和
+  `baseline_metrics.json`。
+- `paper_tables` 已生成 calibrated CSV、Markdown、LaTeX 表格和 source trace。
+- `python -m compileall src tests` 通过。
+## 2026-05-19：BSPC 稿件纳入 calibrated sensitivity analysis
+
+### 完成内容
+
+已把 calibrated 缺失协议下的三张结果表纳入 Elsevier BSPC 修订稿，作为缺失协议审查后的 sensitivity analysis。legacy 表仍保留为原始可复现实验结果，calibrated 表用于支撑更审慎的鲁棒性表述。
+
+新增或更新的 BSPC 文件：
+
+- `docs/paper_latex_elsevier_bspc/main.tex`
+- `docs/paper_latex_elsevier_bspc/calibrated_tcn_clean_test.tex`
+- `docs/paper_latex_elsevier_bspc/calibrated_high_missing_robustness.tex`
+- `docs/paper_latex_elsevier_bspc/calibrated_baseline_comparison.tex`
+- `docs/paper_latex_elsevier_bspc/README_SUBMISSION.md`
+
+产物：
+
+- `runs/paper_build_elsevier_bspc/main.pdf`
+- `runs/paper_submission_elsevier_bspc_calibrated/bspc_submission_preview_calibrated.pdf`
+- `runs/paper_submission_elsevier_bspc_calibrated/bspc_source_package_calibrated.zip`
+
+### 当前判断
+
+1. BSPC 修订稿不再把 no-reconstruction 写成 clean test 下无条件最优，而是强调其在 calibrated high-mixed missingness 下相对 no-mask 更稳。
+2. legacy per-class trade-off 表仍可作为原始协议下的类别诊断；该阶段 calibrated per-class/confusion 尚无对应结果，不能写成 calibrated 协议下的类别级结论。该缺口已在后续 no-reconstruction calibrated per-class trade-off 分析中补齐。
+3. 下一步应补齐 no-reconstruction calibrated 的 `mixed 0.3` 与 `mixed 0.6` 三种子 per-class/confusion 分析。
+
+### 验证
+
+- Codex 当前可用 Tectonic 成功编译 `docs/paper_latex_elsevier_bspc/main.tex`，输出 `runs/paper_build_elsevier_bspc/main.pdf`。
+- `tar -tf runs\paper_submission_elsevier_bspc_calibrated\bspc_source_package_calibrated.zip` 已核验源码包内容。
+- 编译仍有非致命 Fontconfig / hbox warning。
+
+## 2026-05-19：no-reconstruction calibrated per-class trade-off 分析
+
+### 完成内容
+
+已对 no-reconstruction calibrated 三种子 checkpoint 补做 `mixed 0.3` 与 `mixed 0.6` 的 per-class F1 和 confusion matrix 分析，并完成三种子 per-class 聚合。
+
+单 seed 输出目录：
+
+- `runs/analysis_no_recon_calibrated_seed35_mixed03`
+- `runs/analysis_no_recon_calibrated_seed42_mixed03`
+- `runs/analysis_no_recon_calibrated_seed118_mixed03`
+- `runs/analysis_no_recon_calibrated_seed35_mixed06`
+- `runs/analysis_no_recon_calibrated_seed42_mixed06`
+- `runs/analysis_no_recon_calibrated_seed118_mixed06`
+
+聚合输出目录：
+
+- `runs/analysis_no_recon_calibrated_mixed03_3seed_summary`
+- `runs/analysis_no_recon_calibrated_mixed06_3seed_summary`
+
+### 关键数值
+
+| setting | seed | macro-F1 | fall recall | missing seed |
+| --- | ---: | ---: | ---: | ---: |
+| mixed 0.3 | 35 | 0.5767 | 0.9827 | 403035 |
+| mixed 0.3 | 42 | 0.6114 | 0.9836 | 403042 |
+| mixed 0.3 | 118 | 0.6267 | 0.9786 | 403118 |
+| mixed 0.6 | 35 | 0.4616 | 0.9110 | 406035 |
+| mixed 0.6 | 42 | 0.4863 | 0.9498 | 406042 |
+| mixed 0.6 | 118 | 0.5215 | 0.9358 | 406118 |
+
+calibrated `mixed 0.6` 的 per-class 聚合显示：
+
+- `running` F1 为 `0.9224 ± 0.0282`，`walking` F1 为 `0.7911 ± 0.0804`，`jumping` F1 为 `0.8114 ± 0.0938`。
+- `falling_syncope` F1 为 `0.2446 ± 0.0804`，`falling_left` F1 为 `0.2278 ± 0.0537`，仍是主要低点。
+- `falling_obstacle` F1 为 `0.4892 ± 0.1450`，seed 间波动较大。
+
+### 当前判断
+
+calibrated per-class 诊断与 legacy 诊断方向一致：高缺失下 ADL 大动作类仍较稳，部分跌倒细类存在明显 trade-off。正式论文中不能只用整体 macro-F1 表述鲁棒性；若把 calibrated 作为主要敏感性分析，应新增或并列展示 calibrated class trade-off 表。
+
+### 验证
+
+- 六个 `analyze_checkpoint` 命令均正常结束，输出 `metrics.json`、`per_class_metrics.csv/json` 和 `confusion_matrix.csv/json`。
+- 两个 `aggregate_per_class` 命令均正常结束，输出 `per_class_mean_std.csv/json`。
+- `python -m compileall src tests` 通过。
+
+## 2026-05-19：calibrated class trade-off 表接入 BSPC 稿件
+
+### 完成内容
+
+已将 T22 的 calibrated per-class 聚合结果接入 `paper_tables.py`，新增紧凑版 `calibrated_class_tradeoff` 表。该表仅包含 6 个代表类，用于辅助说明 calibrated 协议下的类别级 sensitivity，不替代完整测试表、高缺失鲁棒性表或 legacy class trade-off 表。
+
+产物：
+
+- `runs/paper_tables/calibrated_class_tradeoff.csv`
+- `runs/paper_tables/calibrated_class_tradeoff.md`
+- `runs/paper_tables/latex/calibrated_class_tradeoff.tex`
+- `docs/paper_latex_elsevier_bspc/calibrated_class_tradeoff.tex`
+
+### 写作处理
+
+BSPC 正文只加入一小段 calibrated class-level check，并明确该表不替代主 aggregate tables。Limitations 也同步改为：calibrated class-level table 是 compact sensitivity check，而不是主要鲁棒性证据。
+
+### 验证
+
+- `paper_tables` 已重新生成 8 张表，包含 `calibrated_class_tradeoff`。
+- 已直接调用 `tests/test_paper_tables.py` 相关测试函数验证通过。
+- `python -m compileall src tests` 通过。
+- Tectonic 成功编译 `docs/paper_latex_elsevier_bspc/main.tex` 到 `runs/paper_build_elsevier_bspc/main.pdf`。
+- 已刷新 `runs/paper_submission_elsevier_bspc_calibrated/bspc_source_package_calibrated.zip`，并用 `tar -tf` 确认包含 `calibrated_class_tradeoff.tex`。

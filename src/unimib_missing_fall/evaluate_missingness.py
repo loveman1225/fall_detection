@@ -11,6 +11,7 @@ from torch.utils.data import DataLoader
 
 from .data import FallDataset, apply_standardization, load_unimib_mat, synthetic_unimib_like
 from .missingness import MissingnessConfig
+from .missingness_seeds import missingness_eval_seed
 from .models import build_model
 from .splits import make_split_indices
 from .train import evaluate
@@ -24,6 +25,11 @@ def main() -> None:
     parser.add_argument("--synthetic", action="store_true")
     parser.add_argument("--output-dir", type=Path, default=Path("runs/missingness_eval"))
     parser.add_argument("--device", type=str)
+    parser.add_argument(
+        "--missing-seed-base",
+        type=int,
+        help="Base seed for deterministic missingness masks. Defaults to the checkpoint seed.",
+    )
     args = parser.parse_args()
 
     device = device_from_arg(args.device)
@@ -57,12 +63,21 @@ def main() -> None:
     eval_cfg = config.get("evaluation", {})
     kinds = eval_cfg.get("missing_kinds", ["point", "block", "channel", "mixed"])
     rates = eval_cfg.get("missing_rates", [0.1, 0.2, 0.3, 0.4, 0.5, 0.6])
+    missing_seed_base = int(args.missing_seed_base if args.missing_seed_base is not None else seed)
     rows = []
     for kind in kinds:
         for rate in rates:
-            missing_cfg = MissingnessConfig(kind=kind, rate=float(rate), **_block_kwargs(config))
-            metrics = evaluate(model, loader, missing_cfg, device, seed + int(rate * 1000) + len(rows))
-            row = {"kind": kind, "rate": float(rate), **metrics}
+            missing_cfg = MissingnessConfig(kind=kind, rate=float(rate), **_missingness_kwargs(config))
+            missing_seed = missingness_eval_seed(missing_seed_base, kind, float(rate))
+            metrics = evaluate(model, loader, missing_cfg, device, missing_seed)
+            row = {
+                "kind": kind,
+                "rate": float(rate),
+                "protocol": missing_cfg.protocol,
+                "missing_seed_base": missing_seed_base,
+                "missing_seed": missing_seed,
+                **metrics,
+            }
             rows.append(row)
             print(row)
 
@@ -71,11 +86,12 @@ def main() -> None:
     save_csv(args.output_dir / "missingness_metrics.csv", rows)
 
 
-def _block_kwargs(config: dict) -> dict[str, int]:
+def _missingness_kwargs(config: dict) -> dict[str, int | str]:
     missing = config.get("missingness", {})
     return {
         "block_min": int(missing.get("block_min", 8)),
         "block_max": int(missing.get("block_max", 35)),
+        "protocol": str(missing.get("protocol", "legacy")),
     }
 
 

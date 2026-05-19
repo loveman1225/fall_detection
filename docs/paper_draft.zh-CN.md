@@ -130,6 +130,38 @@ runs/paper_build/main.pdf
 
 该结果支持本文采用时序卷积模型的必要性。传统插补加浅层分类器能够提供可解释的参考下界，但难以充分利用多轴 IMU 的局部动态形态、跨通道关系和缺失模式信息。
 
+### Calibrated 缺失协议敏感性分析
+
+后续审查发现，legacy 缺失协议中的 `channel` 与 `mixed` 实际缺失率在部分标称缺失率下偏离较大。因此，项目保留 legacy 结果作为原始可复现实验，同时新增 calibrated 缺失协议作为敏感性分析，不直接覆盖当前 BSPC 投稿稿中的 legacy 表。calibrated 协议下，`channel` 采用按通道独立 dropout，`mixed` 采用 complement allocation，使实际缺失率更接近标称 `rate`。
+
+**表 5 calibrated clean-test TCN 结果**
+
+| model_id | model | evaluation | accuracy | balanced_accuracy | macro_f1 | weighted_f1 | fall_recall | fall_precision | note |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| calibrated_no_reconstruction | no-reconstruction calibrated | clean test | 0.7217 ± 0.0177 | 0.5995 ± 0.0221 | 0.5970 ± 0.0217 | 0.7212 ± 0.0197 | 0.9775 ± 0.0114 | 0.9723 ± 0.0002 | 3 seeds: 35/42/118; calibrated protocol. |
+| calibrated_v1_masked_tcn | v1 masked TCN calibrated | clean test | 0.7219 ± 0.0285 | 0.5980 ± 0.0389 | 0.5946 ± 0.0394 | 0.7178 ± 0.0282 | 0.9710 ± 0.0080 | 0.9719 ± 0.0106 | 3 seeds: 35/42/118; calibrated protocol. |
+| calibrated_no_mask | no-mask calibrated | clean test | 0.7333 ± 0.0117 | 0.6083 ± 0.0117 | 0.6014 ± 0.0065 | 0.7280 ± 0.0101 | 0.9652 ± 0.0162 | 0.9784 ± 0.0048 | 3 seeds: 35/42/118; calibrated protocol. |
+
+**表 6 calibrated 高缺失鲁棒性结果**
+
+| model_id | model | mixed_0.6_macro_f1 | block_0.6_macro_f1 | point_0.6_macro_f1 | mixed_0.6_fall_recall | block_0.6_fall_recall | point_0.6_fall_recall |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| calibrated_no_reconstruction | no-reconstruction calibrated | 0.4898 ± 0.0301 | 0.4198 ± 0.0295 | 0.4895 ± 0.0352 | 0.9322 ± 0.0196 | 0.8846 ± 0.0217 | 0.9507 ± 0.0462 |
+| calibrated_v1_masked_tcn | v1 masked TCN calibrated | 0.4720 ± 0.0322 | 0.4246 ± 0.0355 | 0.4641 ± 0.0481 | 0.8922 ± 0.0413 | 0.8388 ± 0.0839 | 0.9423 ± 0.0533 |
+| calibrated_no_mask | no-mask calibrated | 0.4468 ± 0.0190 | 0.3853 ± 0.0252 | 0.3606 ± 0.0308 | 0.8323 ± 0.0877 | 0.7774 ± 0.0586 | 0.7451 ± 0.2196 |
+
+**表 7 calibrated baseline single split reference**
+
+| baseline | best_setting | best_macro_f1 | mixed_0.6_linear_macro_f1 | block_0.6_linear_macro_f1 | point_0.6_linear_macro_f1 | note |
+| --- | --- | --- | --- | --- | --- | --- |
+| logreg calibrated | point 0.6 linear | 0.1897 | 0.1633 | 0.1654 | 0.1897 | Single split calibrated baseline reference, not 3-seed mean/std. |
+| RF + linear calibrated | point 0.4 linear | 0.5081 | 0.3888 | 0.3286 | 0.4928 | Single split calibrated baseline reference, not 3-seed mean/std. |
+| no-reconstruction calibrated TCN | clean test, 3 seeds | 0.5970 ± 0.0217 | 0.4898 ± 0.0301 | 0.4198 ± 0.0295 | 0.4895 ± 0.0352 | Reference calibrated TCN; high-missingness cells are 3-seed mean/std. |
+
+calibrated 结果使论文叙事需要更克制：no-mask 在 clean test 上的 macro-F1 为 `0.6014 ± 0.0065`，略高于 no-reconstruction calibrated 的 `0.5970 ± 0.0217`，因此不能把 calibrated 结果表述为 mask-aware 在 clean test 上绝对最优。但在高缺失鲁棒性上，no-reconstruction calibrated 在 `mixed 0.6` 下最高，macro-F1 为 `0.4898 ± 0.0301`，高于 v1 masked TCN 的 `0.4720 ± 0.0322` 和 no-mask 的 `0.4468 ± 0.0190`；在 `point 0.6` 下也明显高于 no-mask。`block 0.6` 的最高 macro-F1 是 v1 masked TCN 的 `0.4246 ± 0.0355`，no-reconstruction calibrated 为 `0.4198 ± 0.0295`，两者接近。
+
+因此 calibrated 敏感性分析支持更窄但更可靠的结论：显式 mask-aware TCN 在高缺失，尤其 mixed 缺失下比 no-mask 更稳；去掉重建目标在 calibrated mixed 高缺失下仍保持优势，但不应写成所有协议、所有指标上全面领先。calibrated baseline 仍显示传统方法较弱，`RF + linear` 在 `mixed 0.6` 下 macro-F1 为 `0.3888`，低于 no-reconstruction calibrated TCN 的 `0.4898 ± 0.0301`。
+
 ### 关键类别 trade-off
 
 表 4 展示 no-reconstruction 主模型在 `mixed 0.3` 和 `mixed 0.6` 下的关键类别表现。ADL 类别中，`walking`、`running`、`jumping` 和 `going_down` 在 `mixed 0.6` 下仍保持较高 F1，说明主模型对多数常见日常活动具有较强稳定性。相比之下，部分跌倒细类仍明显较弱，尤其是 `falling_syncope`、`falling_left` 和 `falling_obstacle`。

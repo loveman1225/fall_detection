@@ -53,6 +53,34 @@ configs/unimib_tcn_no_reconstruction.yaml
 重建辅助目标不一定有益，可能与判别目标冲突。
 ```
 
+## Calibrated 缺失协议后的收窄判断
+
+2026-05-18 至 2026-05-19 完成缺失协议审查后的 calibrated 真实重跑。该结果不覆盖上述 legacy 结果，而是作为审查后的敏感性分析。
+
+calibrated 三种子 TCN 结果如下：
+
+| 模型 | clean macro-F1 | mixed 0.6 macro-F1 | block 0.6 macro-F1 | point 0.6 macro-F1 |
+| --- | ---: | ---: | ---: | ---: |
+| no-reconstruction calibrated | 0.5970 ± 0.0217 | 0.4898 ± 0.0301 | 0.4198 ± 0.0295 | 0.4895 ± 0.0352 |
+| v1 masked TCN calibrated | 0.5946 ± 0.0394 | 0.4720 ± 0.0322 | 0.4246 ± 0.0355 | 0.4641 ± 0.0481 |
+| no-mask calibrated | 0.6014 ± 0.0065 | 0.4468 ± 0.0190 | 0.3853 ± 0.0252 | 0.3606 ± 0.0308 |
+
+calibrated baseline single split reference 如下：
+
+| baseline | best macro-F1 | mixed 0.6 macro-F1 | block 0.6 macro-F1 | point 0.6 macro-F1 |
+| --- | ---: | ---: | ---: | ---: |
+| logreg calibrated | 0.1897 | 0.1633 | 0.1654 | 0.1897 |
+| RF + linear calibrated | 0.5081 | 0.3888 | 0.3286 | 0.4928 |
+
+由 calibrated 结果得到的收窄判断：
+
+1. no-mask calibrated 在 clean test 上略高于 no-reconstruction calibrated，因此不能把“mask-aware clean test 绝对最优”作为 calibrated 结论。
+2. no-reconstruction calibrated 在 `mixed 0.6` 和 `point 0.6` 上高于 no-mask，并且 `mixed 0.6` 高于 v1 masked TCN，支持“显式 mask-aware 分类在高缺失，尤其混合缺失下更稳”的主张。
+3. `block 0.6` 下 no-reconstruction calibrated 与 v1 masked TCN calibrated 非常接近，v1 masked TCN 略高；论文不应写成 no-reconstruction 在所有高缺失场景均领先。
+4. calibrated baseline 仍支持 TCN 路线：`RF + linear` 是较强 baseline，但 `mixed 0.6` 和 `block 0.6` 低于 calibrated TCN；`logreg` 明显较弱。
+
+写作建议：legacy 表可作为当前原始实验结果保留；calibrated 表应作为审查后敏感性分析或修订版主表候选。正式改 BSPC 稿前，应先统一决定 legacy 与 calibrated 的呈现方式。
+
 ## 细粒度分析
 
 已新增脚本：
@@ -159,4 +187,3 @@ python -m unimib_missing_fall.analyze_checkpoint --checkpoint runs/unimib_real_t
 ```
 
 完成后再把 per-class F1 聚合为 mean/std 表，作为论文补充表。
-

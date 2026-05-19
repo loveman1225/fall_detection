@@ -13,6 +13,7 @@ from torch.utils.data import DataLoader
 from .data import FALL_CLASS_IDS, FallDataset, apply_standardization, load_unimib_mat, synthetic_unimib_like
 from .metrics import classification_metrics, confusion_matrix_list
 from .missingness import MissingnessConfig, apply_missingness
+from .missingness_seeds import missingness_eval_seed
 from .models import build_model
 from .splits import make_split_indices
 from .utils import device_from_arg, save_csv, save_json, set_seed
@@ -27,6 +28,11 @@ def main() -> None:
     parser.add_argument("--device", type=str)
     parser.add_argument("--missing-kind", type=str, help="Override missingness kind from checkpoint config.")
     parser.add_argument("--missing-rate", type=float, help="Override missingness rate from checkpoint config.")
+    parser.add_argument(
+        "--missing-seed-base",
+        type=int,
+        help="Base seed for deterministic missingness masks. Defaults to the checkpoint seed.",
+    )
     args = parser.parse_args()
 
     device = device_from_arg(args.device)
@@ -59,7 +65,9 @@ def main() -> None:
     model.eval()
 
     missing_cfg = _missing_config(config, args.missing_kind, args.missing_rate)
-    y_true, y_pred = _predict(model, loader, missing_cfg, device, seed)
+    missing_seed_base = int(args.missing_seed_base if args.missing_seed_base is not None else seed)
+    missing_seed = missingness_eval_seed(missing_seed_base, missing_cfg.kind, missing_cfg.rate)
+    y_true, y_pred = _predict(model, loader, missing_cfg, device, missing_seed)
     num_classes = int(config.get("num_classes", int(data.y.max()) + 1))
     class_names = data.class_names or tuple(str(i) for i in range(num_classes))
     per_class_rows = _per_class_rows(y_true, y_pred, class_names, num_classes)
@@ -69,6 +77,9 @@ def main() -> None:
         "checkpoint": str(args.checkpoint),
         "missing_kind": missing_cfg.kind,
         "missing_rate": missing_cfg.rate,
+        "missing_protocol": missing_cfg.protocol,
+        "missing_seed_base": missing_seed_base,
+        "missing_seed": missing_seed,
         **classification_metrics(y_true, y_pred),
     }
 
@@ -88,6 +99,7 @@ def _missing_config(config: dict, kind: str | None, rate: float | None) -> Missi
         rate=float(rate if rate is not None else missing.get("rate", 0.3)),
         block_min=int(missing.get("block_min", 8)),
         block_max=int(missing.get("block_max", 35)),
+        protocol=str(missing.get("protocol", "legacy")),
     )
 
 

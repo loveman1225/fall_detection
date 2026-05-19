@@ -1,0 +1,16 @@
+\begin{table*}[t]
+\centering
+\caption{Robustness under calibrated 60\% block, mixed, and point missingness.}
+\label{tab:calibrated-high-missing}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccc}
+\hline
+Model & Mixed 0.6 Macro-F1 & Block 0.6 Macro-F1 & Point 0.6 Macro-F1 & Mixed 0.6 Fall Recall \\
+\hline
+no-reconstruction calibrated & 0.4898 $\pm$ 0.0301 & 0.4198 $\pm$ 0.0295 & 0.4895 $\pm$ 0.0352 & 0.9322 $\pm$ 0.0196 \\
+v1 masked TCN calibrated & 0.4720 $\pm$ 0.0322 & 0.4246 $\pm$ 0.0355 & 0.4641 $\pm$ 0.0481 & 0.8922 $\pm$ 0.0413 \\
+no-mask calibrated & 0.4468 $\pm$ 0.0190 & 0.3853 $\pm$ 0.0252 & 0.3606 $\pm$ 0.0308 & 0.8323 $\pm$ 0.0877 \\
+\hline
+\end{tabular}%
+}
+\end{table*}

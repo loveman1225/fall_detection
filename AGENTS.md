@@ -82,10 +82,13 @@
 
 1. `configs/unimib_tcn.yaml`：原始 v1 masked TCN，保留作基准。
 2. `configs/unimib_tcn_no_reconstruction.yaml`：当前主候选，去掉 reconstruction loss。
-3. `configs/unimib_tcn_no_mask.yaml`：mask 输入消融。
-4. `configs/unimib_confidence_tcn.yaml`：v2 confidence full，不是当前主模型。
-5. `configs/unimib_confidence_tcn_no_summary.yaml`：v2 去掉 confidence 摘要消融。
-6. `configs/unimib_confidence_tcn_no_confidence_loss.yaml`：v2 去掉 confidence loss 消融。
+3. `configs/unimib_tcn_no_reconstruction_calibrated.yaml`：当前主候选的 calibrated 缺失协议版本，仅用于后续校准缺失协议重跑，不替代旧 legacy 结果。
+4. `configs/unimib_tcn_calibrated.yaml`：原始 v1 masked TCN 的 calibrated 缺失协议版本，用于 calibrated 公平对照重跑。
+5. `configs/unimib_tcn_no_mask_calibrated.yaml`：no-mask 消融的 calibrated 缺失协议版本，用于 calibrated 公平对照重跑。
+6. `configs/unimib_tcn_no_mask.yaml`：mask 输入消融。
+7. `configs/unimib_confidence_tcn.yaml`：v2 confidence full，不是当前主模型。
+8. `configs/unimib_confidence_tcn_no_summary.yaml`：v2 去掉 confidence 摘要消融。
+9. `configs/unimib_confidence_tcn_no_confidence_loss.yaml`：v2 去掉 confidence loss 消融。
 
 修改配置时必须新建清晰命名的新文件，除非只是修正明显错误。不要悄悄改变已有实验配置，否则旧结果不可追溯。
 
@@ -106,6 +109,13 @@
    - `runs/analysis_v1_seed42_mixed06`
    - `runs/analysis_no_recon_seed42_mixed03`
    - `runs/analysis_no_recon_seed42_mixed06`
+8. calibrated TCN 三种子结果：
+   - no-reconstruction：`runs/unimib_real_tcn_no_reconstruction_calibrated_seed35`、`seed42`、`seed118`，聚合为 `runs/unimib_real_tcn_no_reconstruction_calibrated_3seed_summary`
+   - v1 masked TCN：`runs/unimib_real_tcn_calibrated_seed35`、`seed42`、`seed118`，聚合为 `runs/unimib_real_tcn_calibrated_3seed_summary`
+   - no-mask：`runs/unimib_real_tcn_no_mask_calibrated_seed35`、`seed42`、`seed118`，聚合为 `runs/unimib_real_tcn_no_mask_calibrated_3seed_summary`
+9. calibrated baseline single split reference：
+   - `runs/unimib_real_baseline_logreg_calibrated_full`
+   - `runs/unimib_real_baseline_rf_calibrated_full`
 
 ## 运行与验证要求
 
@@ -171,6 +181,20 @@ C:\Users\16846\Desktop\fall-detection
 
 ## 维护日志
 
+### 2026-05-19
+
+- 已完成 BSPC 稿件 calibrated 修订：`docs/paper_latex_elsevier_bspc/main.tex` 已纳入 calibrated sensitivity analysis，同时保留 legacy 表作为原始可复现实验结果。
+- 已将三张 calibrated LaTeX 表片段复制到 BSPC 源码目录：`calibrated_tcn_clean_test.tex`、`calibrated_high_missing_robustness.tex`、`calibrated_baseline_comparison.tex`。
+- BSPC calibrated 预览 PDF 位于 `runs/paper_submission_elsevier_bspc_calibrated/bspc_submission_preview_calibrated.pdf`，源码包位于 `runs/paper_submission_elsevier_bspc_calibrated/bspc_source_package_calibrated.zip`。
+- 旧的 `runs/paper_submission_elsevier_bspc/` 包当前被系统占用或锁定，未强行覆盖；本次修订使用新的 calibrated 投稿包目录。
+- 当前 BSPC 稿件仍需补齐作者、单位、通讯作者、基金、利益冲突、数据可用性和 CRediT 等投稿元信息；calibrated per-class/confusion 也尚未重跑，下一步任务为 no-reconstruction calibrated 的 `mixed 0.3/0.6` 三种子 per-class trade-off 分析。
+- 已完成 no-reconstruction calibrated 在 `mixed 0.3` 和 `mixed 0.6` 下的 seeds `35/42/118` per-class/confusion 分析；聚合结果位于 `runs/analysis_no_recon_calibrated_mixed03_3seed_summary` 和 `runs/analysis_no_recon_calibrated_mixed06_3seed_summary`。
+- calibrated `mixed 0.6` 聚合显示 `falling_syncope`、`falling_left` 仍是主要低点，`falling_obstacle` seed 间波动较大；下一步若继续补强论文，应决定是否新增 calibrated class trade-off 表并接入 `paper_tables.py` 与 BSPC 稿件。
+- 已新增紧凑版 calibrated class trade-off 表：`runs/paper_tables/calibrated_class_tradeoff.*` 和 `docs/paper_latex_elsevier_bspc/calibrated_class_tradeoff.tex`；该表只作为 calibrated sensitivity check，不替代主鲁棒性表，也不替代 legacy class trade-off 表。
+- BSPC calibrated 源码包已刷新，`runs/paper_submission_elsevier_bspc_calibrated/bspc_source_package_calibrated.zip` 现包含 `calibrated_class_tradeoff.tex`；预览 PDF 已重新编译并复制到 `runs/paper_submission_elsevier_bspc_calibrated/bspc_submission_preview_calibrated.pdf`。
+- 已完成 BSPC calibrated 投稿产物同步与归档检查：最终取件路径为 `runs/paper_submission_elsevier_bspc_calibrated/bspc_submission_preview_calibrated.pdf` 和 `runs/paper_submission_elsevier_bspc_calibrated/bspc_source_package_calibrated.zip`。
+- 归档检查目录为 `runs/submission_archive_check_2026-05-19/`，包含最终 PDF 副本、源码 zip 副本、`paper_tables_source_trace.json` 和 `archive_manifest.json`；`docs/submission_archive_check.zh-CN.md` 记录了同步范围、源码包内容、SHA256 校验和剩余人工项。
+
 ### 2026-05-15
 
 - 已搭建 UniMiB-SHAR 缺失感知跌倒检测仓库，包括数据加载、缺失模拟、模型、训练、评估、baseline、绘图、测试和文档。
@@ -221,3 +245,34 @@ C:\Users\16846\Desktop\fall-detection
 - BSPC 源码包包含 `main.tex`、`references.bib`、`elsarticle.cls`、`elsarticle-num.bst`、4 个表格片段、2 个 PDF 图和 `README_SUBMISSION.md`；已用 `tar -tf` 检查包内容，并重新用 Codex bundled Tectonic 编译 BSPC 版 PDF 成功。
 - 已完成 SCI/SCIE 投稿方向初筛：当前稿件更适合工程/生医信号/可穿戴传感器方向的中等难度 SCIE 期刊；优先候选为 `Biomedical Signal Processing and Control`、`IEEE Sensors Journal`、`Sensors`、`Medical & Biological Engineering & Computing`、`Medical Engineering & Physics`，`Scientific Reports` 或 `IEEE Access` 可作为保底/快速路径；正式投稿前需用 Clarivate Master Journal List 与学校认可目录核验当期收录、分区、APC 和模板。
 - 已将项目初始化为 Git 仓库，并扩展 `.gitignore`：排除 `runs/`、顶层 UniMiB 真实数据与原始参考材料、checkpoint、Python 缓存、虚拟环境、本地 Codex/editor 状态和 LaTeX 辅助文件；源码、配置、测试、中文/英文文档和论文 LaTeX 源文件保留为可版本化内容。另新增 `.gitattributes` 固定主要文本源文件为 LF，并标记 PDF、图片、数据和模型文件为 binary。
+
+### 2026-05-18
+
+- 已完成一次缺失处理代码审查：未发现 mask 方向用反、训练/评估模型输入不一致或标准化数据泄漏；主要风险是 `src/unimib_missing_fall/missingness.py` 中 `channel` 与 `mixed` 的标称 `rate` 不等于实际缺失比例，且 `evaluate_missingness.py` 与 `analyze_checkpoint.py` 的 per-class 分析使用不同 seed 基准，导致论文主表与 per-class 结果可能不是同一组随机缺失样本。
+- 已新增 `src/unimib_missing_fall/audit_missingness.py` 和 `tests/test_audit_missingness.py`，用于审计各缺失协议的实际缺失率；正式审计结果位于 `runs/missingness_audit/`，smoke 输出位于 `runs/missingness_audit_smoke/`。
+- 缺失协议审计确认：legacy `point` 实际缺失率与标称 `rate` 基本一致；`block` 略高但默认阈值 `0.03` 内；`channel` 在 `0.1`、`0.2`、`0.5`、`0.6` 超阈值，`mixed` 在 `0.1`、`0.2`、`0.6` 超阈值。下一步应新增 calibrated 缺失协议并保留 legacy 复现路径，暂不重跑真实三种子实验。
+- 已完成 calibrated 缺失协议修复：`MissingnessConfig` 新增 `protocol` 字段，默认仍为 `legacy`；显式设置 `protocol: calibrated` 时，`channel` 使用按通道独立 dropout，`mixed` 使用 complement allocation 合成 point/block/channel 组件，使实际缺失率贴近标称 `rate`。
+- 已新增 `configs/unimib_tcn_no_reconstruction_calibrated.yaml` 作为主模型 calibrated 复现实验入口；完整 calibrated 审计输出位于 `runs/missingness_audit_calibrated/`，所有 `kind/rate` 均未超过默认 `0.03` 偏差阈值；已完成 synthetic 1 epoch smoke 训练，输出位于 `runs/smoke_no_recon_calibrated/`。
+- 已完成 seed 与评估一致性修复：新增 `src/unimib_missing_fall/missingness_seeds.py`，`evaluate_missingness.py`、`analyze_checkpoint.py` 和 `baseline.py` 统一使用可追溯的 `missing_seed`；`evaluate_missingness.py` 与 `analyze_checkpoint.py` 均支持 `--missing-seed-base`，并在输出中记录 `missing_seed_base`、`missing_seed` 和缺失协议。
+- T13 验证显示：在 synthetic smoke checkpoint 上，`evaluate_missingness` 与 `analyze_checkpoint` 对 `mixed 0.6` 使用同一 `missing_seed=406042`，输出 macro-F1 完全一致；后续 per-class 分析应使用同一 base seed 以保证与主评估表可追溯对齐。
+- 已完成数据与 split 审查：扩展 `src/unimib_missing_fall/inspect_split.py`，新增 split group distribution、subject overlap 和 train-only standardization 摘要输出；真实审查结果位于 `runs/split_audit_real/`。
+- T14 真实数据审查显示：UniMiB 真实数据为 `11771` 条、30 名受试者，当前 subject split 为 train/val/test `7365/1994/2412` 条、`19/5/6` 名受试者；三组 subject 无交叉，17 类在三个 split 中均有样本，fall 比例约为 train `0.3503`、val `0.3791`、test `0.3549`；标准化使用 train 统计量，train 标准化后最大均值绝对值约 `8.45e-08`、最大 std 误差约 `1.01e-06`。
+- 已完成指标、聚合与论文表来源审查：新增 `tests/test_metrics.py` 锁定 fall 类集合为 `9-16`，`fall_recall/fall_precision` 按二分类 fall group 计算；`aggregate_results.py` 改为按 `(kind, rate, protocol)` 聚合并输出 `source_count`，避免 legacy/calibrated 混合。
+- `paper_tables.py` 已新增 `source_trace.json`，记录完整测试主表、高缺失鲁棒性表、baseline 对比表和 class trade-off 表读取的 `runs/` 源文件；已重新生成 `runs/paper_tables/`，其中 `source_trace.json` 可用于追溯每张论文表的数据来源。
+- 已完成 calibrated 真实实验重跑决策：新增 `docs/calibrated_rerun_plan.zh-CN.md`，决定先跑 no-reconstruction calibrated seed42 pilot，再视结果执行 no-reconstruction、v1 masked TCN、no-mask 三个 TCN 配置的 seeds `35/42/118` 最小正式矩阵；baseline calibrated 只作为 single split reference。
+- 已新增 `configs/unimib_tcn_calibrated.yaml` 与 `configs/unimib_tcn_no_mask_calibrated.yaml`，并完成 synthetic 1 epoch smoke 训练，输出分别位于 `runs/smoke_tcn_calibrated/` 和 `runs/smoke_tcn_no_mask_calibrated/`；真实 calibrated 大实验尚未启动。
+- 已完成 calibrated pilot 真实重跑：`configs/unimib_tcn_no_reconstruction_calibrated.yaml` seed42 真实训练输出位于 `runs/unimib_real_tcn_no_reconstruction_calibrated_seed42/`，完整缺失评估输出位于 `runs/unimib_real_tcn_no_reconstruction_calibrated_seed42_eval/`。
+- T17 pilot 结果：clean test macro-F1 `0.6100`、fall recall `0.9907`；`block 0.6` macro-F1 `0.4159`、fall recall `0.9077`；`mixed 0.6` macro-F1 `0.4863`、fall recall `0.9498`，对应 `protocol=calibrated` 与 `missing_seed=406042`。pilot 链路稳定，但不能据此替代三种子正式结果。
+- 已完成 calibrated 最小正式 TCN 矩阵：no-reconstruction、v1 masked TCN、no-mask 三个 calibrated 配置均已完成 seeds `35/42/118` 的真实训练、完整缺失评估和三种子聚合；未覆盖任何 legacy `runs/` 结果。
+- T18 calibrated 三种子关键结果：clean test macro-F1 分别为 no-reconstruction `0.5970 ± 0.0217`、v1 masked TCN `0.5946 ± 0.0394`、no-mask `0.6014 ± 0.0065`；`mixed 0.6` macro-F1 分别为 `0.4898 ± 0.0301`、`0.4720 ± 0.0322`、`0.4468 ± 0.0190`；`block 0.6` macro-F1 分别为 `0.4198 ± 0.0295`、`0.4246 ± 0.0355`、`0.3853 ± 0.0252`。
+- calibrated TCN 聚合结果位于 `runs/unimib_real_tcn_no_reconstruction_calibrated_3seed_summary/`、`runs/unimib_real_tcn_calibrated_3seed_summary/` 和 `runs/unimib_real_tcn_no_mask_calibrated_3seed_summary/`。
+
+### 2026-05-19
+
+- 已准备将项目源码上传到 GitHub 远端 `https://github.com/loveman1225/fall_detection.git`；上传范围限定为源码、配置、测试、中文/英文文档和 BSPC LaTeX 源文件，`.gitignore` 继续排除真实 UniMiB 数据、`runs/` 实验输出、checkpoint、投稿压缩包、本地缓存和原始参考材料。
+
+- 已完成 calibrated baseline single split reference：`logreg` 输出位于 `runs/unimib_real_baseline_logreg_calibrated_full/`，`RF + linear` 输出位于 `runs/unimib_real_baseline_rf_calibrated_full/`；两个目录均包含 `baseline_metrics.csv` 和 `baseline_metrics.json`。
+- calibrated baseline 关键结果：`logreg` 最好 macro-F1 `0.1897`，`mixed 0.6 + linear` macro-F1 `0.1633`，仍明显较弱；`RF + linear` 最好 macro-F1 `0.5081`，`mixed 0.6 + linear` macro-F1 `0.3888`、`block 0.6 + linear` macro-F1 `0.3286`、`point 0.6 + linear` macro-F1 `0.4928`。baseline 仍只能作为 single split reference，不应写成与 TCN 三种子同级的严格比较。
+- 下一步建议执行 calibrated 结果整合决策：先决定 calibrated 表是否进入论文主表、legacy 结果如何标注保留，再修改 `paper_tables.py` 和 BSPC 正式稿。
+- 已完成 calibrated 结果整合决策：`paper_tables.py` 保留 legacy 四张表不变，并新增 `calibrated_tcn_clean_test`、`calibrated_high_missing_robustness`、`calibrated_baseline_comparison` 三张表及对应 LaTeX 片段；`runs/paper_tables/source_trace.json` 已记录 calibrated TCN 与 baseline 来源。
+- T20 决策：legacy 表保留为原始可复现实验结果，calibrated 表作为缺失协议审查后的敏感性分析或修订版主表候选；BSPC 正式稿暂不自动覆盖。calibrated 叙事应收窄为“mask-aware 在高缺失尤其 mixed 缺失下更稳”，不能写成 clean test 或所有高缺失场景全面领先。

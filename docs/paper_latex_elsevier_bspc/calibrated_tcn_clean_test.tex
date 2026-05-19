@@ -1,0 +1,16 @@
+\begin{table*}[t]
+\centering
+\caption{Clean-test performance under the calibrated missingness protocol training configuration.}
+\label{tab:calibrated-clean-test}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\hline
+Model & Accuracy & Balanced Acc. & Macro-F1 & Weighted-F1 & Fall Recall \\
+\hline
+no-reconstruction calibrated & 0.7217 $\pm$ 0.0177 & 0.5995 $\pm$ 0.0221 & 0.5970 $\pm$ 0.0217 & 0.7212 $\pm$ 0.0197 & 0.9775 $\pm$ 0.0114 \\
+v1 masked TCN calibrated & 0.7219 $\pm$ 0.0285 & 0.5980 $\pm$ 0.0389 & 0.5946 $\pm$ 0.0394 & 0.7178 $\pm$ 0.0282 & 0.9710 $\pm$ 0.0080 \\
+no-mask calibrated & 0.7333 $\pm$ 0.0117 & 0.6083 $\pm$ 0.0117 & 0.6014 $\pm$ 0.0065 & 0.7280 $\pm$ 0.0101 & 0.9652 $\pm$ 0.0162 \\
+\hline
+\end{tabular}%
+}
+\end{table*}

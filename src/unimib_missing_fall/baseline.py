@@ -13,6 +13,7 @@ from .data import apply_standardization, load_unimib_mat, standardize_train_stat
 from .imputation import flatten_windows, impute
 from .metrics import classification_metrics
 from .missingness import MissingnessConfig, apply_missingness
+from .missingness_seeds import missingness_eval_seed
 from .splits import make_split_indices
 from .utils import load_config, save_csv, save_json, set_seed
 
@@ -52,9 +53,10 @@ def main() -> None:
 
     for kind in kinds:
         for rate in rates:
-            missing_cfg = MissingnessConfig(kind=kind, rate=float(rate), **_block_kwargs(config))
-            x_train_missing, train_mask = apply_missingness(x[train_idx], missing_cfg, seed=seed + int(rate * 1000))
-            x_test_missing, test_mask = apply_missingness(x[test_idx], missing_cfg, seed=seed + int(rate * 1000) + 1)
+            missing_cfg = MissingnessConfig(kind=kind, rate=float(rate), **_missingness_kwargs(config))
+            missing_seed = missingness_eval_seed(seed, kind, float(rate))
+            x_train_missing, train_mask = apply_missingness(x[train_idx], missing_cfg, seed=missing_seed)
+            x_test_missing, test_mask = apply_missingness(x[test_idx], missing_cfg, seed=missing_seed + 1)
             for method in methods:
                 if args.limit_runs is not None and len(rows) >= args.limit_runs:
                     _write_rows(args.output_dir, rows)
@@ -69,6 +71,9 @@ def main() -> None:
                     "imputation": method,
                     "kind": kind,
                     "rate": float(rate),
+                    "protocol": missing_cfg.protocol,
+                    "missing_seed": missing_seed,
+                    "test_missing_seed": missing_seed + 1,
                     **classification_metrics(data.y[test_idx], pred),
                 }
                 rows.append(row)
@@ -91,11 +96,12 @@ def _write_rows(output_dir: Path, rows: list[dict[str, float | str]]) -> None:
     save_csv(output_dir / "baseline_metrics.csv", rows)
 
 
-def _block_kwargs(config: dict) -> dict[str, int]:
+def _missingness_kwargs(config: dict) -> dict[str, int | str]:
     missing = config.get("missingness", {})
     return {
         "block_min": int(missing.get("block_min", 8)),
         "block_max": int(missing.get("block_max", 35)),
+        "protocol": str(missing.get("protocol", "legacy")),
     }
 
 
